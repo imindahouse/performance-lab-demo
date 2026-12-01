@@ -19,13 +19,15 @@ Entwicklung über Monate und Jahre (das **Lab**) und schlägt jeden Morgen vor, 
 leichter wird oder ausfällt (der **Coach**). Gebaut als mobile Web-App mit Android-Hülle, für meinen eigenen
 Alltag, mit KI-Agenten als Entwicklungsteam und einem Test-zuerst-Vorgehen.
 
-> **Diese Demo zeigt ausschließlich synthetische Beispieldaten** (Stand 10.11.2026). Es sind keine echten
+> **Diese Demo zeigt ausschließlich synthetische Beispieldaten** (Stand 01.12.2026). Es sind keine echten
 > Gesundheitsdaten enthalten, nicht meine und nicht die von jemand anderem. Die Seite lädt nur ihre eigenen Dateien,
 > setzt keine Cookies und hat kein Tracking.
 
 ## Ausprobieren
 
 **[▶ Demo öffnen](https://imindahouse.github.io/performance-lab-demo/)**, am Laptop steht die Auswahl rechts neben dem Handy, am Handy im Vollbild mit einer knappen Auswahl am unteren Rand.
+
+**[Einblick öffnen](https://imindahouse.github.io/performance-lab-demo/einblick.html)**: dieselbe App im Handy, daneben für jeden Tag, welche Werte der Coach gelesen hat, welche Regel greift und woher der Text kommt. Dazu der erste Start mit Einrichtung und einer kurzen Tour. Am besten am Laptop.
 
 Wähle eine der vier erfundenen Personen und eine von fünf Lagen (*Im Plan*, *Hinten dran*, *Krank*, *Verletzt*, *Werte fallen*).
 Mit **„Eine Woche weiter“** schreibst du die Geschichte fort, beantwortest Rückfragen des Coaches direkt im Handy und siehst

@@ -1,0 +1,877 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Performance Lab · Einblick</title>
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Einblick in den Lauf-Coach Performance Lab: die echte Demo-App und daneben, welche Werte, Regeln und Texte hinter jeder Empfehlung stehen. Nur erfundene Daten.">
+<style>
+/* Einblick-Seite der öffentlichen Demo: These oben, links die echte Demo-App im Handy (gleiche Herkunft, `./?app`),
+   rechts der Blick in den Coach (folgt dem Handy über postMessage), darunter vorher/nachher, Steckbrief, Annahmen und Grenzen.
+   Lädt nur eigene Dateien, deshalb Systemschriften. */
+:root{
+  --bg:#F1F3F5; --surface:#FFFFFF; --sunk:#E5E9ED; --fg:#151B22; --muted:#56616D; --line:#D1D8DF;
+  --accent:#9A6200; --accent-soft:#FBEFD6; --accent-ink:#5A3900;
+  --ok:#1E7F4A; --ok-soft:#DDF1E5; --watch:#2D5F8A; --watch-soft:#DFEAF4;
+  --phone:#0D0D13; --mock:#2B2F36; --mock-fg:#F1F3F5;
+  --radius:14px;
+  --f-display:"Segoe UI Variable Display","Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,system-ui,sans-serif;
+  --f-body:"Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,system-ui,sans-serif;
+  --f-mono:"Cascadia Mono",Consolas,ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F1317; --surface:#171C22; --sunk:#202730; --fg:#E7ECF0; --muted:#98A3AE; --line:#2C3540;
+  --accent:#F2B544; --accent-soft:#3A2D12; --accent-ink:#F8DDA6;
+  --ok:#4CC383; --ok-soft:#143323; --watch:#7DB3E0; --watch-soft:#16293A;
+  --phone:#000000; --mock:#E7ECF0; --mock-fg:#0F1317; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0F1317; --surface:#171C22; --sunk:#202730; --fg:#E7ECF0; --muted:#98A3AE; --line:#2C3540;
+  --accent:#F2B544; --accent-soft:#3A2D12; --accent-ink:#F8DDA6;
+  --ok:#4CC383; --ok-soft:#143323; --watch:#7DB3E0; --watch-soft:#16293A;
+  --phone:#000000; --mock:#E7ECF0; --mock-fg:#0F1317; color-scheme:dark}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:16px;line-height:1.55}
+.wrap{max-width:1200px;margin:0 auto;padding-block:28px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:52px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.15;font-weight:700}
+h1{font-size:clamp(2rem,4.4vw,3.2rem);letter-spacing:-.01em}
+h2{font-size:clamp(1.35rem,2.5vw,1.85rem)}
+h3{font-size:1.05rem}
+p{margin:0}
+.eyebrow{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.lede{max-width:68ch;color:var(--muted);font-size:1.075rem}
+.small{font-size:.875rem}.muted{color:var(--muted)}
+.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+section,.head{display:flex;flex-direction:column;gap:14px}
+section{gap:20px}
+.byline{font-size:.9rem;color:var(--muted)}.byline b{color:var(--fg);font-weight:600}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button{font:inherit;color:inherit}
+
+
+/* Auswahl */
+.pick{display:flex;flex-direction:column;gap:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row .lab{font-size:.75rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);min-width:64px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 14px;cursor:pointer;font-size:.88rem;font-weight:600;text-align:left;display:flex;flex-direction:column;line-height:1.25}
+.chip small{font-weight:400;color:var(--muted);font-size:.75rem}
+.chip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink)}
+.chip[aria-pressed="true"] small{color:var(--accent-ink)}
+
+.stage{display:grid;grid-template-columns:auto minmax(0,1fr);gap:32px;align-items:start}
+@media (max-width:900px){.stage{grid-template-columns:1fr}}
+.left{display:flex;flex-direction:column;gap:14px;align-items:center}
+.phone-slot{width:350px;height:699px;max-width:100%;position:relative}
+.phone{width:412px;height:822px;background:var(--phone);border-radius:44px;padding:11px;transform:scale(.85);transform-origin:top left;position:absolute;left:0;top:0}
+.phone iframe{width:390px;height:800px;border:0;border-radius:34px;display:block;background:#0d0d13}
+/* Nachbau des Onboardings im Handy, Farben wie in der App (die App ist immer dunkel) */
+.onb{position:absolute;left:11px;top:11px;width:390px;height:800px;border-radius:34px;overflow-y:auto;background:#0d0d13;color:#ededf4;font-family:"Hanken Grotesk",var(--f-body);padding:44px 20px 24px;display:flex;flex-direction:column;gap:14px;font-size:15px;line-height:1.45}
+.onb .o-top{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:rgba(237,237,244,.6)}
+.onb .o-top b{color:#f2b544;font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:11px}
+.onb h4{font-family:"Archivo","Arial Narrow",var(--f-display);font-size:24px;line-height:1.15;margin:4px 0 0;font-weight:700;text-wrap:balance}
+.onb .o-muted{color:rgba(237,237,244,.66)}
+.onb .o-small{font-size:13px}
+.onb .o-card{background:#1d1d28;border:1px solid rgba(237,237,244,.09);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.onb .o-label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:rgba(237,237,244,.6);font-weight:600}
+.onb .o-kv{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:14px}
+.onb .o-kv dd{margin:0;font-family:"IBM Plex Mono",var(--f-mono);font-variant-numeric:tabular-nums}
+.onb .o-kv dt{color:rgba(237,237,244,.7)}
+.onb ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:14px}
+.onb .o-btn{border:0;border-radius:14px;background:#f2b544;color:#1a1204;font-weight:700;padding:13px 16px;cursor:pointer;font-size:15px;width:100%}
+.onb .o-btn.sec{background:transparent;border:1px solid rgba(237,237,244,.22);color:#ededf4;font-weight:600}
+.onb .o-link{background:none;border:0;color:#f2b544;cursor:pointer;font-size:14px;padding:4px;align-self:center}
+.onb .o-opt{display:flex;flex-direction:column;gap:3px;text-align:left;border:1px solid rgba(237,237,244,.14);background:#16161f;border-radius:14px;padding:12px 14px;cursor:pointer;color:#ededf4;font-size:13px}
+.onb .o-opt b{font-size:15px}
+.onb .o-opt span{color:rgba(237,237,244,.66)}
+.onb .o-opt[aria-pressed="true"]{border-color:#f2b544;background:rgba(242,181,68,.1)}
+.onb .o-pills{display:flex;flex-wrap:wrap;gap:6px}
+.onb .o-pills .o-opt{padding:8px 12px;flex-direction:row}
+.onb .o-tag{align-self:flex-start;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:6px;background:rgba(138,130,255,.18);color:#bdb8ff}
+.onb .o-gap{flex:1}
+.onb .o-stack{display:flex;flex-direction:column;gap:8px}
+.onb .o-dots{display:flex;gap:6px;justify-content:center}
+.onb .o-dots i{width:7px;height:7px;border-radius:50%;background:rgba(237,237,244,.2)}
+.onb .o-dots i.on{background:#f2b544}
+.onb .o-h5{font-size:19px;margin-top:8px}
+.onb .o-field{display:flex;flex-direction:column;gap:4px}
+.onb .o-field i{font-style:normal;text-transform:none;letter-spacing:0;color:#f2b544;margin-left:6px}
+.onb .o-input{border:1px solid rgba(237,237,244,.22);border-radius:12px;padding:10px 12px;font-family:"IBM Plex Mono",var(--f-mono);font-variant-numeric:tabular-nums;font-size:15px}
+.onb .o-empty{color:rgba(237,237,244,.35)}
+.onb .o-coach .o-label{display:flex;align-items:center;gap:6px}
+.onb .o-row{display:flex;gap:8px;align-items:stretch}
+.onb .o-row .o-input{flex:1}
+.onb .o-mini{padding:8px 10px;font-size:13px;flex-direction:row;white-space:nowrap}
+.onb .o-dot{width:8px;height:8px;border-radius:50%;background:#f2b544;display:inline-block}
+/* Tour über der echten App */
+.tour{position:absolute;left:11px;top:11px;width:390px;height:800px;border-radius:34px;overflow:hidden;z-index:3}
+.tour.dim{background:rgba(5,5,10,.72)}
+.tour-spot{position:absolute;border-radius:16px;box-shadow:0 0 0 2000px rgba(5,5,10,.72);outline:2px solid #f2b544;transition:all .25s ease;pointer-events:none}
+.tour-card{position:absolute;left:14px;right:14px;background:#1d1d28;color:#ededf4;border:1px solid rgba(242,181,68,.45);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px;font-family:"Hanken Grotesk",var(--f-body);font-size:14px;line-height:1.45}
+.tour-card b{font-family:"Archivo","Arial Narrow",var(--f-display);font-size:19px}
+.tour-card p{margin:0}
+.tour-card ol{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px}
+.tour-card .o-tag{align-self:flex-start;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:6px;background:rgba(138,130,255,.18);color:#bdb8ff}
+.tour-card .o-small{font-size:12.5px}.tour-card .o-muted{color:rgba(237,237,244,.66)}
+.tour-foot{display:flex;align-items:center;gap:8px;margin-top:4px}
+.tour-foot .o-dots{display:flex;gap:5px;flex:1}
+.tour-foot .o-dots i{width:7px;height:7px;border-radius:50%;background:rgba(237,237,244,.2)}
+.tour-foot .o-dots i.on{background:#f2b544}
+.tour-foot .o-link{background:none;border:0;color:rgba(237,237,244,.7);cursor:pointer;font-size:13px}
+.tour-foot .o-btn{border:0;border-radius:12px;background:#f2b544;color:#1a1204;font-weight:700;padding:9px 16px;cursor:pointer;font-size:14px}
+.steps .tog{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;cursor:pointer;font-size:.8rem}
+.steps .tog[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink)}
+.rule.plan .st{background:transparent;border:1px dashed var(--muted);color:var(--muted)}
+.steps{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:350px}
+.step{border:1px solid var(--fg);background:transparent;border-radius:12px;padding:8px 14px;cursor:pointer;font-weight:600;font-size:.86rem}
+.step.alt{border-color:var(--line);color:var(--muted)}
+.step:disabled{opacity:.4;cursor:default}
+.happened{max-width:350px;font-size:.84rem;color:var(--muted);text-align:center;min-height:2.6em}
+
+.inside{display:flex;flex-direction:column;gap:16px;min-width:0}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:520px){.stats{grid-template-columns:1fr}}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .v{font-family:var(--f-display);font-size:1.5rem;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}
+.stat .l{font-size:.78rem;color:var(--muted)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.panel-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.panel-head p{font-size:.78rem;color:var(--muted)}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 22px}
+@media (max-width:640px){.facts{grid-template-columns:1fr}}
+.fact{display:grid;grid-template-columns:110px 1fr;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:.84rem;align-items:baseline}
+.fact .k{color:var(--muted)}
+.fact .val{min-width:0}
+.fact.flag .val b{color:var(--accent)}
+.src{display:inline-block;font-size:.62rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;padding:1px 6px;border-radius:5px;margin-left:6px;vertical-align:1px;background:var(--sunk);color:var(--muted)}
+.src.uhr{background:var(--watch-soft);color:var(--watch)}
+.src.meldung{background:var(--accent-soft);color:var(--accent-ink)}
+.rules{display:flex;flex-direction:column}
+.rule{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:7px 0;border-top:1px solid var(--line);font-size:.84rem;align-items:baseline}
+.rule .then{font-size:.76rem;color:var(--muted)}
+.rule .st{font-size:.64rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;padding:2px 7px;border-radius:5px;background:var(--sunk);color:var(--muted);white-space:nowrap}
+.rule.hit{background:var(--accent-soft);margin:0 -16px;padding:7px 16px}
+.rule.hit .st{background:var(--accent);color:var(--surface)}
+.rule.met .st{background:transparent;border:1px solid var(--accent);color:var(--accent)}
+.rule.ok .st{background:var(--ok-soft);color:var(--ok)}
+.trace{display:flex;flex-direction:column;max-height:360px;overflow-y:auto}
+.tr{padding:9px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:3px;font-size:.84rem}
+.tr .call{font-size:.68rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--watch)}
+.tr .why{color:var(--muted);font-size:.78rem}
+.tr .why b{color:var(--fg);font-weight:600}
+.empty{font-size:.84rem;color:var(--muted)}
+
+.journey{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:720px){.journey{grid-template-columns:1fr}}
+.journey ol,.brief ul,.brief ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:7px;font-size:.9rem}
+.journey h3 span{font-family:var(--f-body);font-weight:400;color:var(--muted);font-size:.85rem}
+.pain{display:block;font-size:.8rem;color:var(--accent)}
+.gain{display:block;font-size:.8rem;color:var(--ok)}
+.brief{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px}
+.brief .panel{grid-column:span 2}
+.brief .panel.wide{grid-column:span 3}
+.brief .panel.full{grid-column:1/-1}
+@media (max-width:980px){.brief .panel,.brief .panel.wide{grid-column:span 3}}
+@media (max-width:640px){.brief{grid-template-columns:1fr}.brief .panel,.brief .panel.wide,.brief .panel.full{grid-column:auto}}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:600px;font-size:.86rem}
+th,td{text-align:left;vertical-align:top;padding:9px 12px 9px 0;border-bottom:1px solid var(--line)}
+th{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+tr:last-child td{border-bottom:0}
+td:first-child{font-weight:600;width:26%}
+.assume{border-left:3px solid var(--accent);padding:4px 0 4px 16px;display:flex;flex-direction:column;gap:6px;font-size:.88rem;max-width:80ch}
+footer{font-size:.82rem;color:var(--muted);border-top:1px solid var(--line);padding-top:18px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="head">
+  <div class="eyebrow">Portfolio-Projekt · Lauf-Coach mit festen Regeln</div>
+  <h1 id="h1">Jede Empfehlung hat eine Spur</h1>
+  <p class="lede" id="lede">Performance Lab ist ein Lauf-Coach. Jeden Morgen entscheidet er, ob die Einheit bleibt, lockerer oder kürzer wird oder ein Ruhetag ist. Neben der App sehen Sie für jeden Tag, welche Werte er gelesen hat, welche Regel gegriffen hat und woher der Text kommt.</p>
+  <p class="byline">Erfundene Daten, echter Coach-Kern. Kein Medizinprodukt, keine ärztliche Beratung. <a href="./">Zur Demo ohne Erklärungen</a></p>
+</header>
+
+<section aria-labelledby="h-demo">
+  <div class="head">
+    <div class="eyebrow">Ausprobieren</div>
+    <h2 id="h-demo">Wählen Sie ein Szenario</h2>
+    <p class="small muted" style="max-width:70ch" id="howto">Im Handy läuft die echte App. Rückfragen beantworten Sie dort, mit „Eine Woche weiter“ geht die Zeit voran. Rechts steht für jeden Tag, welche Werte der Coach gelesen hat, welche Regel greift und woher der Text kommt.</p>
+  </div>
+  <div class="pick">
+    <div class="row" id="modes"><span class="lab">Szenario</span>
+      <button type="button" class="chip" data-m="alltag" aria-pressed="true">Alltag<small>Person und Lage wählen</small></button>
+      <button type="button" class="chip" data-m="onb" aria-pressed="false">Erster Start<small>Einrichtung beim ersten Öffnen</small></button>
+    </div>
+    <div class="row" id="people"><span class="lab">Person</span></div>
+    <div class="row" id="lagen"><span class="lab">Lage</span></div>
+  </div>
+  <div class="stage">
+    <div class="left">
+      <div class="phone-slot"><div class="phone"><iframe id="frame" title="Performance Lab, echte Demo-App" src="./?app"></iframe><div class="onb" id="onb" hidden aria-live="polite"></div><div class="tour" id="tour" hidden><div class="tour-spot" id="tour-spot"></div><div class="tour-card" id="tour-card" aria-live="polite"></div></div></div></div>
+      <div class="steps" id="steps"></div>
+      <p class="happened" id="happened" aria-live="polite"></p>
+    </div>
+
+    <div class="inside" aria-label="Blick in den Coach">
+      <div class="stats">
+        <div class="stat"><span class="v" id="st-n">–</span><span class="l" id="sl-n">Nachtwerte, die heute zählen</span></div>
+        <div class="stat"><span class="v" id="st-d">–</span><span class="l" id="sl-d">Heute: geplant und jetzt</span></div>
+        <div class="stat"><span class="v" id="st-w">–</span><span class="l" id="sl-w">Laufzeit diese Woche</span></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3 id="h-facts">Was der Coach heute weiß</h3><p id="day-date"></p></div>
+        <div class="facts" id="facts"><p class="empty">Lädt …</p></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Regeln</h3><p id="p-rules">Fest im Code, gleich für alle Personen</p></div>
+        <div class="rules" id="rules"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3 id="h-trace">Spur dieses Tages</h3><p id="p-trace">Woher jede Angabe in der App kommt</p></div>
+        <div class="trace" id="trace"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="h-journey">
+  <div class="head">
+    <div class="eyebrow">Vorher und nachher</div>
+    <h2 id="h-journey">Ein Morgen mit Trainingsplan</h2>
+  </div>
+  <div class="journey">
+    <div class="panel"><h3>Heute <span>(eigene Erfahrung, nicht gemessen)</span></h3>
+      <ol>
+        <li>Die Uhr oder der Plan zeigt die Einheit für heute.</li>
+        <li>Die Werte der Nacht stehen an anderer Stelle, ihre Bedeutung muss man selbst einschätzen.<span class="pain">Entscheidung aus dem Bauch</span></li>
+        <li>Nach einer kurzen Nacht oder mit Halskratzen: laufen oder nicht?<span class="pain">Im Zweifel wird trotzdem gelaufen</span></li>
+        <li>Nach Krankheit oder Pause bleibt offen, wie viel wieder geht.<span class="pain">Unsicher, wie schnell man einsteigt</span></li>
+      </ol>
+    </div>
+    <div class="panel"><h3>Mit Performance Lab</h3>
+      <ol>
+        <li>Morgens ein Blick: Die Einheit bleibt, wird lockerer, kürzer oder ein Ruhetag.<span class="gain">Eine klare Antwort</span></li>
+        <li>Jede Änderung nennt die Werte und die Regel dahinter.<span class="gain">Nachvollziehbar statt Bauchgefühl</span></li>
+        <li>Krank melden: Ruhetag. Nach mindestens sieben Tagen ohne Lauf folgt eine Woche mit begrenzter Laufzeit.<span class="gain">Vorsichtiger Wiedereinstieg</span></li>
+        <li>Weiß der Coach etwas nicht, fragt er nach, zum Beispiel ob der Umfang steigen darf.<span class="gain">Keine stillen Annahmen</span></li>
+        <li>Er macht einen Tag nie härter als geplant.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="h-brief">
+  <div class="head">
+    <div class="eyebrow">Wie es gebaut ist</div>
+    <h2 id="h-brief">Steckbrief</h2>
+  </div>
+  <div class="brief">
+    <div class="panel wide"><h3>Bedürfnis</h3><p class="small">Wer nach Plan läuft, will morgens wissen: heute wie geplant oder leichter? Und warum. Die Antwort soll ohne Fachwissen verständlich sein und sich überprüfen lassen.</p></div>
+    <div class="panel wide"><h3>Wer entscheidet</h3><p class="small">Fester Code entscheidet, nach Regeln mit Schwellen, die sich auf Studien stützen und noch vorläufig sind. Ein Sprachmodell formuliert höchstens den Text. Ist es nicht erreichbar, kommt der Text aus dem Code, wie überall in dieser Demo.</p></div>
+    <div class="panel"><h3>Was der Coach darf</h3><ul><li>Eine Einheit lockerer oder kürzer machen</li><li>Einen Ruhetag setzen</li><li>Entlastungs- und Wiedereinstiegswochen planen</li><li>Rückfragen stellen</li></ul></div>
+    <div class="panel"><h3>Was er nicht darf</h3><ul><li>Einen Tag härter machen als geplant</li><li>Diagnosen stellen</li><li>Nach einer Verletzung selbst wieder anfangen lassen. Das gibt ein Arzt oder eine Physiotherapeutin frei</li></ul></div>
+    <div class="panel"><h3>Wie geprüft</h3><ul><li>Zuerst Tests, die festlegen, was nie passieren darf, dann der Code, bis sie bestehen</li><li>Zwei andere KI-Modelle haben den Plan gelesen, eine Prüfung durch Fachleute steht aus</li><li>Die Zahlen des Coach-Plans sind vorläufig</li></ul></div>
+    <div class="panel full">
+      <h3>Was ich gerade messe</h3>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Frage</th><th>Wie</th><th>Bis wann</th></tr></thead>
+        <tbody>
+          <tr><td>Trifft der Coach im Alltag sinnvolle Entscheidungen?</td><td>Schattenbetrieb: Jede Woche steht der Vorschlag der App neben dem Plan, nach dem ich tatsächlich laufe</td><td class="num">31.01.2027</td></tr>
+          <tr><td>Versteht ein Besucher die Idee in 30 Sekunden?</td><td>Menschen ohne Projektwissen sehen die Seite kurz und schreiben einen Satz auf, gezählt wird, ob die Idee darin steht</td><td>laufend</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="h-assume">
+  <h2 id="h-assume" style="font-size:1.2rem">Annahmen und Grenzen</h2>
+  <div class="assume">
+    <p>Die Personen und alle Werte sind erfunden. Jeder Verlauf wurde beim Bau mit dem echten Coach-Kern vorberechnet, die Entscheidungen stammen aus dem Kern. Die Seite liest diese Dateien, bildet nur Summen wie die Laufzeit der Woche und ordnet die Regeln den Werten zu. Diese Zuordnung ist eine Erklärung, keine zweite Rechnung des Coaches.</p>
+    <p>Die Tagesanpassung darf nur entschärfen, nie verschärfen: Ein Fehler in dieser Regel macht den Tag nie härter als geplant. Übersieht sie eine Störung, bleibt es beim Plan. Sie ersetzt also weder das eigene Gefühl noch eine Ärztin oder einen Arzt.</p>
+    <p>Die echte App läuft auf meinem eigenen Rechner. Diese Seite lädt nur ihre eigenen Dateien, ohne Tracking und ohne Cookies.</p>
+  </div>
+</section>
+
+<footer>Performance Lab · Erfundene Daten, echter Coach-Kern · Kein Medizinprodukt, keine ärztliche Beratung · <a href="./">Zur Demo</a></footer>
+</div>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const ORIGIN = location.origin;
+
+
+  // Personen und Lagen wie in der Demo
+  const PEOPLE = [
+    ['demo_film','Hobbyläuferin mit Halbmarathon-Ziel','Läuft gleichmäßig'],
+    ['demo_ambitioniert','Ambitionierter Läufer vor dem Marathon','Viel Umfang'],
+    ['amateur_a','Amateur mit Trainingsdefizit','Läuft unregelmäßig'],
+    ['neuling_a','Neuling nach Verletzung','Fängt nach einer Pause wieder an']
+  ];
+  const LAGEN = [
+    ['plan','Im Plan','Die Person läuft, was der Coach ihr plant.'],
+    ['hinten','Hinten dran','Die Person läuft seit vier Wochen nur die Hälfte jeder Einheit.'],
+    ['krank','Krank','Die Nachtwerte zeigen seit zwei Tagen ein Infektmuster, die Person hat sich krank gemeldet.'],
+    ['verletzt','Verletzt','Die Person läuft seit zwei Wochen nicht und hat Bein oder Fuß als Grund angegeben. Der Plan ruht, bis ihr Arzt oder ihre Physiotherapeutin das Laufen freigibt.'],
+    ['werte','Werte fallen','Seit vier Wochen liegen HRV und Ruhepuls dauerhaft schlechter, die Ursache liegt nicht im Training.']
+  ];
+  const TYPE = {locker:'lockerer Lauf', lang:'langer Lauf', tempo:'Tempolauf', intervall:'Intervalle', schwelle:'Schwellenlauf', ruhe:'Ruhetag', wettkampf:'Wettkampf'};
+  const typeName = t => TYPE[t] || t;
+  const NIGHT_CODES = ['hrv_niedrig','schlaf_kurz','ruhepuls_erhoeht'];
+
+  let mode = 'alltag';
+  let sel = {person:'demo_film', lage:'plan', node:'k0'};
+  let chain = null, via = null, token = 0;
+  const blobCache = new Map();
+
+  function chips(boxId, list, key){
+    const box = $(boxId);
+    list.forEach(([k,t,s])=>{
+      const b = document.createElement('button'); b.type='button'; b.className='chip'; b.dataset.k=k;
+      b.innerHTML = `${t}<small>${s.length>60?'':s}</small>`;
+      b.addEventListener('click',()=>{ sel = {...sel, [key]:k, node:'k0'}; via=null; markChips(); loadChain(); });
+      box.appendChild(b);
+    });
+  }
+  function markChips(){
+    document.querySelectorAll('#people .chip').forEach(b=>b.setAttribute('aria-pressed', b.dataset.k===sel.person?'true':'false'));
+    document.querySelectorAll('#lagen .chip').forEach(b=>b.setAttribute('aria-pressed', b.dataset.k===sel.lage?'true':'false'));
+  }
+  chips('people', PEOPLE, 'person');
+  chips('lagen', LAGEN.map(([k,t])=>[k,t,'']), 'lage');
+  markChips();
+
+  async function getJson(url){ const r = await fetch(url); if(!r.ok) throw new Error(url); return r.json(); }
+  function blob(hash){
+    if(!blobCache.has(hash)) blobCache.set(hash, getJson(`./demo-ketten/blobs/${hash}.json`));
+    return blobCache.get(hash);
+  }
+
+  function send(){
+    const w = $('frame').contentWindow; if(!w) return;
+    w.postMessage({kind:'pl-demo-auswahl', person:sel.person, lage:sel.lage, node:sel.node}, ORIGIN);
+  }
+  window.addEventListener('message', ev=>{
+    if(ev.origin!==ORIGIN || ev.source!==$('frame').contentWindow) return;
+    const d = ev.data || {};
+    if(d.kind==='pl-demo-bereit' && mode==='alltag') send();
+    if(d.kind==='pl-demo-meldung' && mode==='alltag' && chain && d.meldung){
+      const m = d.meldung, node = chain.knoten[sel.node];
+      const e = node.kanten.find(k=>k.meldung && k.meldung.art===m.art && k.meldung.wert===m.wert && k.meldung.frage_anlass===m.frage_anlass);
+      if(e) go(e);
+    }
+  });
+  $('frame').addEventListener('load', send);
+
+  async function loadChain(){
+    const my = ++token;
+    let loaded;
+    try{ loaded = await getJson(`./demo-ketten/ketten/${sel.person}__${sel.lage}.json`); }
+    catch{ if(my===token) $('facts').innerHTML = '<p class="empty">Der Verlauf der Demo konnte nicht geladen werden.</p>'; return; }
+    // ein später angekommener Verlauf einer früheren Auswahl darf die aktuelle nicht überschreiben
+    if(my!==token) return;
+    chain = loaded; sel.node = chain.wurzel; send(); render();
+  }
+  // Rückfragen in Worten (Bedeutung wie in der App), nie als Code
+  const QUESTION = {
+    aufbau:['Darf der Umfang steigen?', 'Mehr Umfang gibt es nur mit Zustimmung.'],
+    neues_niveau:['Soll ein niedrigeres Niveau das neue sein?', 'Ein neues Niveau gilt nur mit Zustimmung.'],
+    freigabe:['Ist das Laufen wieder freigegeben?', 'Nach einer Verletzung plant der Coach erst wieder, wenn das Laufen freigegeben ist.'],
+    entlastung:['Wie geht es nach Wochen der Entlastung weiter?', 'Kommen die Nachtwerte trotz leichterem Plan nicht zurück, entscheidet die Person, wie es weitergeht.'],
+    tapering:['Soll der Umfang vor dem Wettkampf sinken?', 'Vor dem Wettkampf senkt der Coach den Umfang nur mit Zustimmung.'],
+    wettkampf_gelaufen:['Ist die Person ihren Wettkampf gelaufen?', 'Der Coach fragt nach, statt es anzunehmen.'],
+    pausengrund:['Was war der Grund der Pause?', 'Der Coach fragt nach dem Grund, statt ihn zu raten.'],
+    wettkampfziel:['Gibt es einen Wettkampf als Ziel?', 'Mit Wettkampf kommen Prognose und Tapering dazu.'],
+    krank:['Fühlt sich die Person krank?', 'Zeigen die Nachtwerte ein Muster wie bei einem Infekt, fragt der Coach nach, statt selbst zu entscheiden.']
+  };
+  const questionText = q => QUESTION[q.art] || ['Rückfrage im Handy', 'Der Coach fragt nach, statt etwas anzunehmen.'];
+  function go(edge){ via = {edge, from:sel.node}; sel = {...sel, node:edge.ziel}; send(); render(); }
+
+  function renderSteps(node){
+    const box = $('steps'); box.innerHTML='';
+    const waits = node.kanten.some(k=>k.art==='antwort');
+    const weiter = node.kanten.filter(k=>k.art==='weiter').sort((a,b)=>a.wochen-b.wochen);
+    const heal = node.kanten.find(k=>k.art==='gesund'||k.art==='fit');
+    const mk = (label, fn, cls, dis) => { const b=document.createElement('button'); b.type='button'; b.className='step'+(cls?' '+cls:''); b.textContent=label; b.disabled=!!dis; b.addEventListener('click',fn); box.appendChild(b); };
+    if(weiter.length) weiter.forEach(e=>mk(e.wochen===1?'Eine Woche weiter':`${e.wochen} Wochen weiter`, ()=>go(e)));
+    else mk('Eine Woche weiter', ()=>{}, '', true);
+    if(heal) mk(heal.art==='gesund'?'Wieder gesund':'Laufen freigegeben', ()=>go(heal));
+    mk('Von vorn', ()=>{ via=null; sel={...sel,node:chain.wurzel}; send(); render(); }, 'alt');
+    return waits;
+  }
+
+  function happened(waits){
+    const lage = LAGEN.find(l=>l[0]===sel.lage);
+    let t;
+    if(!via) t = `${lage[1]}: ${lage[2]}`;
+    else {
+      const w = via.edge.wochen===1?'Eine Woche später.':`${via.edge.wochen} Wochen später.`;
+      t = {weiter:w, antwort:'Die Person hat im Handy geantwortet. '+w, gesund:'Die Person meldet sich wieder gesund. '+w, fit:'Die Person meldet: Das Laufen ist freigegeben. '+w}[via.edge.art];
+    }
+    if(waits) t += ' Die App wartet auf eine Antwort im Handy.';
+    $('happened').textContent = t;
+  }
+
+  const fmtMin = m => `${Math.floor(m/60)}:${String(Math.round(m%60)).padStart(2,'0')} h`;
+  const de = (x,d=0) => x.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
+  const sign = x => (x>=0?'+':'−')+de(Math.abs(x),1);
+  const dateDe = iso => { const d=new Date(iso+'T12:00:00'); return d.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric'}); };
+  const dayStr = s => s.session_type==='ruhe' ? 'Ruhe' : `${s.duration_min} min`;
+  const ruleDate = w => { const m = /(\d{4}-\d{2}-\d{2})/.exec((w && w.rule_version) || ''); return m ? new Date(m[1]+'T12:00:00').toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'}) : '–'; };
+
+  async function render(){
+    if(mode!=='alltag' || !chain) return;
+    const my = token, nodeId = sel.node, node = chain.knoten[nodeId];
+    const waits = renderSteps(node); happened(waits);
+    const f = node.dateien;
+    let today, week, weekly, qs;
+    try{
+      [today, week, weekly, qs] = await Promise.all([blob(f['/plan/today']), f['/plan/week']?blob(f['/plan/week']):null, f['/coach/weekly?latest=true']?blob(f['/coach/weekly?latest=true']):null, f['/plan/questions']?blob(f['/plan/questions']):{questions:[]}]);
+    }catch{ $('facts').innerHTML='<p class="empty">Die Daten dieses Tages fehlen im Build.</p>'; return; }
+    if(my!==token || nodeId!==sel.node || mode!=='alltag') return;
+
+    $('day-date').textContent = dateDe(node.datum);
+    const n = today.nights || {}; const cnt = n.counting ?? 0;
+    const adj = (today.adjustments||[]).slice(-1)[0] || null;
+    const codes = adj ? adj.reason_codes||[] : [];
+    const note = today.week_note || (week && week.week_note) || null;
+    const questions = (qs && qs.questions) || [];
+
+    // Kennzahlen
+    $('st-n').textContent = `${cnt} von 3`;
+    $('st-d').textContent = today.has_plan ? (today.changed ? `${dayStr(today.planned)} → ${dayStr(today.current)}` : dayStr(today.current)) : 'kein Plan';
+    const wsum = week && week.days ? week.days.reduce((s,d)=>s+(d.current?d.current.duration_min:0),0) : null;
+    $('st-w').textContent = wsum===null ? '–' : `${wsum} min`;
+
+    // Was der Coach weiß
+    const rows = [];
+    const fact = (k, v, src, cls, flag) => rows.push(`<div class="fact${flag?' flag':''}"><span class="k">${k}</span><span class="val">${v}<span class="src ${cls||''}">${src}</span></span></div>`);
+    if(today.has_plan) fact('Geplant', `${typeName(today.planned.session_type)}${today.planned.session_type!=='ruhe'?', '+today.planned.duration_min+' min':''}`, 'Wochenplan');
+    if(n.hrv && n.hrv.value!=null) fact('HRV', `<b>${de(n.hrv.value)} ms</b>, Untergrenze ${de(n.hrv.limit)} ms`, 'Uhr', 'uhr', n.hrv.flagged);
+    if(n.sleep && n.sleep.value!=null) fact('Schlaf', `<b>${fmtMin(n.sleep.value)}</b>, kurz unter ${fmtMin(n.sleep.limit)}`, 'Uhr', 'uhr', n.sleep.flagged);
+    if(n.resting_hr && n.resting_hr.value!=null) fact('Ruhepuls', `<b>${sign(n.resting_hr.value)} Schläge</b> zum üblichen Wert, erhöht ab +${de(n.resting_hr.limit)}`, 'Uhr', 'uhr', n.resting_hr.flagged);
+    if(today.krank_seit) fact('Krank', `seit ${new Date(today.krank_seit+'T12:00:00').toLocaleDateString('de-DE',{day:'numeric',month:'long'})}, Tag ${today.krank_tag}`, 'Meldung', 'meldung');
+    if(sel.lage==='verletzt' && node.kanten.some(k=>k.art==='fit')) fact('Verletzung', 'gemeldet, Freigabe steht aus', 'Meldung', 'meldung');
+    if(note) fact('Diese Woche', note.reason==='entlastungswoche'?'Entlastungswoche':note.reason==='wiedereinstieg'?'Wiedereinstieg':note.reason, 'Wochenplan');
+    questions.forEach(q=>fact('Rückfrage', questionText(q)[0], 'offen', 'meldung'));
+    if(week && week.rule_version) fact('Regelstand', ruleDate(week), 'Code');
+    $('facts').innerHTML = rows.join('') || '<p class="empty">Keine Angaben für diesen Tag.</p>';
+
+    // Regeln
+    // Die Gründe des Tages-Checks zählen wie im Kern: auffällige Nachtwerte plus „Ich fühle mich schlecht“ (decide_day, extra_reasons)
+    const dayReasons = codes.filter(c=>NIGHT_CODES.includes(c) || c==='schlecht');
+    const harder = today.has_plan && today.current.duration_min > today.planned.duration_min;
+    const sleepIgnored = n.sleep && n.sleep.flagged && !n.sleep.counts;
+    const ladder = (k, atLeast) => {
+      const hits = x => atLeast ? x>=k : x===k;
+      if(dayReasons.length) return hits(dayReasons.length) ? 'hit' : 'idle';
+      return hits(cnt) ? 'met' : 'idle';
+    };
+    const R = [
+      ['Nie härter als geplant', 'Gilt für jede Anpassung. Ein Fehler macht den Tag im schlimmsten Fall zu vorsichtig.', harder?'idle':'ok'],
+      ['Krank gemeldet', 'Ruhetag. Wie lange die Ruhe dauert, steht in der App.', codes.includes('krank')?'hit':'idle'],
+      ['Verletzung gemeldet', 'Der Plan ruht, bis ein Arzt oder eine Physiotherapeutin das Laufen freigibt.', (sel.lage==='verletzt' && node.kanten.some(k=>k.art==='fit'))?'hit':'idle'],
+      ['Ein auffälliger Wert', 'Eine harte Einheit wird locker.', ladder(1)],
+      ['Zwei auffällige Werte', 'Locker und ein Viertel kürzer.', ladder(2)],
+      ['Drei oder mehr auffällige Werte', 'Ruhetag.', ladder(3, true)],
+      ['„Ich fühle mich schlecht“ gemeldet', 'Zählt wie ein weiterer auffälliger Nachtwert.', codes.includes('schlecht')?'hit':'idle'],
+      ['Kurzer Schlaf allein', 'Zählt nur zusammen mit HRV oder Ruhepuls.', sleepIgnored?'hit':'idle'],
+      ['HRV seit Wochen unter ihrem früheren Bereich', 'Entlastungswoche: ein Viertel weniger Laufzeit, keine harten Einheiten.', note&&note.reason==='entlastungswoche'?'hit':'idle'],
+      ['Mindestens 7 Tage ohne Lauf', 'Wiedereinstieg: Laufzeit begrenzt, keine harten Einheiten.', note&&note.reason==='wiedereinstieg'?'hit':'idle']
+    ];
+    const LAB = {hit:'greift', met:'erfüllt', ok:'eingehalten', idle:'nicht erfüllt'};
+    $('rules').innerHTML = R.map(([c,t,s])=>`<div class="rule ${s}"><span>${c}</span><span class="st">${LAB[s]}</span><span class="then">${t}${s==='met'?' Heute ohne Wirkung, eine andere Regel oder die Einheit selbst entscheidet.':''}</span></div>`).join('');
+
+    // Spur
+    const T = [];
+    const tr = (call, res, why) => T.push(`<div class="tr"><span class="call">${call}</span><span>${res}</span>${why?`<span class="why"><b>Warum:</b> ${why}</span>`:''}</div>`);
+    const SRC = s => s==='ersatztext' ? 'Den Text hat der Code geschrieben, kein Sprachmodell' : s==='ollama' ? 'Den Text hat ein lokales Sprachmodell formuliert, die Entscheidung kommt aus dem Code' : 'Herkunft des Textes unbekannt';
+    const REASON = {krank:'Krankmeldung', hrv_niedrig:'HRV niedrig', schlaf_kurz:'kurzer Schlaf', ruhepuls_erhoeht:'Ruhepuls erhöht', schlecht:'„Ich fühle mich schlecht“'};
+    const cur = `${typeName(today.current.session_type)}${today.current.session_type!=='ruhe'?' '+today.current.duration_min+' min':''}`;
+    if(adj) tr('Tages-Check', `${typeName(today.planned.session_type)} ${dayStr(today.planned)} wird zu: ${cur}. „${adj.explanation_text}“`, `Ausgelöst durch: ${codes.map(c=>REASON[c]||c).join(', ')}. ${SRC(adj.explanation_source)}.`);
+    else if(today.has_plan) tr('Tages-Check', `Keine Änderung, ${cur} bleibt.`, cnt===0?'Kein Nachtwert ist auffällig.':`${cnt===1?'Ein Nachtwert ist':cnt+' Nachtwerte sind'} auffällig, die Einheit ist aber schon so leicht, wie die Regel verlangt.`);
+    if(note) tr('Wochenplan', `„${note.text}“`, `Steht so im Wochenplan, Regelstand ${ruleDate(week)}.`);
+    questions.forEach(q=>{ const [ask, why] = questionText(q); tr('Rückfrage', `Der Coach fragt: ${ask} Die Antworten stehen im Handy.`, `${why} Die Antwort im Handy führt hier zur nächsten Woche.`); });
+    if(weekly) tr('Wochenbericht', `„${weekly.statement}“ ${weekly.reason?'„'+weekly.reason+'“':''}`, SRC(weekly.source)+'.');
+    tr('Herkunft', `${PEOPLE.find(p=>p[0]===sel.person)[1]}, Lage „${LAGEN.find(l=>l[0]===sel.lage)[1]}“, Woche ${node.woche+1}`, 'Mit dem echten Coach-Kern vorberechnet. Die Entscheidungen stammen aus dem Kern. Die Seite liest diese Dateien, bildet nur Summen und ordnet die Regeln den Werten zu.');
+    $('trace').innerHTML = T.join('');
+  }
+
+  /* ---------- Szenario „Erster Start“ ----------
+     Einrichtung: Nachbau mit dem Wortlaut der App (Onboarding und Blatt „Wettkampf anlegen“).
+     Die Fassung „gekürzt“, die vorgemerkten Fragen und die Tour sind Vorschläge dieser Seite.
+     Die Tour läuft auf der echten App im Handy (gleiche Herkunft, die Seite liest die Lage der Elemente aus dem iframe). */
+  const OT = {
+    niveauTitle:'So läufst du gerade', niveauCard:'Dein Niveau',
+    niveauIntro:'Das hat der Coach aus deinen Läufen gelesen. Von hier aus plant er, mehr gibt es nur, wenn du einem Vorschlag zustimmst.',
+    niveauNoRuns:'Der Coach lernt dich erst kennen. Ohne Läufe weiß er noch nicht, wie viel du läufst. Lauf in den ersten Wochen wie gewohnt, er plant ab dann von dem, was du gelaufen bist.',
+    niveauFooter:'Ist dir das zu viel, leg deine Woche im nächsten Schritt selbst fest.',
+    planTitle:'Wie soll deine Woche entstehen?', planPre:'vorausgewählt', planFooter:'Lässt sich jederzeit in den Einstellungen ändern.',
+    zielTitle:'Trainierst du gerade auf einen Wettkampf hin?',
+    zielText:'Mit Datum und Zielzeit zeigt dir der Coach eine Prognose und schlägt vor dem Wettkampf ein Tapering vor.',
+    zielYes:'Ja, Wettkampf anlegen', zielNo:'Nein, ich laufe ohne Wettkampf', zielLater:'Später entscheiden', zielSave:'Speichern und weiter', zielNever:'Doch keinen Wettkampf',
+    zonenTitle:'Ein Tipp für deine Uhr', zonenText:'Wie hart ein Lauf war, liest der Coach aus den Pulszonen deiner Uhr. Damit sie stabil bleiben:',
+    zonenList:['Trag deinen Maximalpuls fest ein, am besten den höchsten, den du wirklich erreicht hast.','Schalte die automatische Erkennung des Maximalpulses aus.','Lass die Zonen nach Prozent des Maximalpulses einteilen.'],
+    zonenFooter:'Die App speichert dazu nichts, alles passiert in der Garmin-App oder an der Uhr.', zonenButton:'Verstanden',
+    pushTitle:'Darf dich der Coach erinnern?', pushText:'Sonntags kommen dein Rückblick und der Plan für die Woche, morgens eine Nachricht, wenn sich dein Tag ändert. In der Nachricht stehen nie Werte.',
+    pushAllow:'Benachrichtigungen erlauben', pushDemo:'In der Demo fragt die App nicht nach der Erlaubnis.',
+    doneTitle:'Alles bereit', demoNothingSaved:'Demo: Nichts davon wurde gespeichert.',
+    // Blatt „Wettkampf anlegen“ (2.4) und Zielzeit-Vorschlag (12.1, 12.2, vorläufig)
+    fDistanz:'Distanz', fDatum:'Datum', fWunsch:'Wunschzeit', fZufrieden:'Zufrieden mit', fVorschlag:'Vorschlag',
+    fFenster:'Zwischen beiden Zeiten liegt dein Zielfenster.',
+    fIntro:'Oben dein Ziel für einen guten Tag, darunter dein Polster für einen schweren.',
+    fKeinVorschlag:'Sobald du einen Lauf über mehr als ein paar Kilometer gemacht hast, schlägt dir die App ein Fenster vor. Bis dahin trägst du deine Zeiten selbst ein.',
+    fStufe:'fordernd', fStufeSatz:'Fordernd, aber machbar. Genau so ein Ziel bringt dich weiter.'
+  };
+  const PLAN_OPTIONS = [
+    ['coach_plant','Der Coach plant für mich','Jeden Sonntag eine Woche, die dein Niveau hält, nach Pausen vorsichtig zurückführt und mehr nur mit deiner Zustimmung vorschlägt.'],
+    ['eigenes_geruest','Ich lege meine Woche selbst fest','Du baust dein Gerüst, der Coach entschärft es nur, wenn deine Werte es verlangen.'],
+    ['nur_beobachten','Erst mal nur beobachten','Kein Plan. Rückblick am Sonntag und Lab gibt es trotzdem.']
+  ];
+  const planTitle = a => PLAN_OPTIONS.find(p=>p[0]===a)[1];
+  // Beispielzeiten je Distanz (Wunschzeit, zufrieden mit); Name wie in der App
+  const DIST = {
+    '5 km':{name:'5-km-Lauf', w:'0:24:30', z:'0:25:30'},
+    '10 km':{name:'10-km-Lauf', w:'0:51:00', z:'0:53:30'},
+    'Halbmarathon':{name:'Halbmarathon', w:'1:55:00', z:'2:02:00'},
+    'Marathon':{name:'Marathon', w:'4:05:00', z:'4:20:00'}
+  };
+  const RACE_DATE = '17. Januar 2027';
+  // „1:55:00“ um ganze Minuten verschieben (nur für das Beispiel im Formular)
+  const shiftTime = (hms, min) => { const [h,m,s] = hms.split(':').map(Number); const t = Math.max(60, h*3600+m*60+s + min*60); return `${Math.floor(t/3600)}:${String(Math.floor(t%3600/60)).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`; };
+
+  // Tour auf der echten App: Ziel im iframe (Kennungen der App-Elemente), Text, ob nur in der gekürzten Fassung
+  const TOUR = [
+    {sel:'[data-testid="today"]', t:'Tages-Check', x:'Jeden Morgen steht hier, was heute dran ist. Ändert der Coach etwas, steht der Grund direkt darunter, mit den Werten der Nacht.'},
+    {sel:'button.report-open', t:'Melden', x:'Krank, etwas zwickt oder du fühlst dich schlecht? Tipp hier auf „Melden“. Der Coach macht den Tag dann leichter, nie härter.'},
+    {sel:'[data-testid="question-card"]', t:'Rückfrage', x:'Weiß der Coach etwas nicht, fragt er hier nach. Mehr Umfang gibt es nur mit deinem Ja.'},
+    {sel:'[data-testid="plan"]', t:'Wochenplan', x:'Deine Woche. Tipp auf eine Einheit, dann siehst du ihren Aufbau.'},
+    {tab:'Lab', t:'Lab', x:'Deine Werte über Wochen und Monate, mit einer Erklärung, wie jeder Wert entsteht.'},
+    {tab:'Ziel', t:'Ziel', x:'Dein Wettkampf, dein Zielfenster und vor dem Rennen das Tapering.'},
+    {kurz:true, t:OT.zonenTitle, x:OT.zonenText, list:OT.zonenList, foot:OT.zonenFooter, tag:'Text aus der App, hier als Vorschlag am Ende der Tour'}
+  ];
+  const tourStops = () => TOUR.filter(s=>!s.kurz || onb.kurz);
+
+  let onb;
+  function onbReset(){
+    onb = {i:0, kurz:onb?onb.kurz:true, noRuns:onb?onb.noRuns:false, extra:onb?onb.extra:false, plan:'coach_plant', planChosen:false,
+      race:null, raceForm:false, dist:'Halbmarathon', wunschDelta:0, zielAnswer:null, zonen:false, push:null, laeufe:null, laenge:null, einschr:null, tour:-1, end:false};
+    hideTour();
+  }
+  const onbSteps = () => {
+    const extra = onb.extra ? ['laeufe','einschraenkung'] : [];
+    return onb.kurz ? ['start', ...extra, 'ziel', 'bereit'] : ['niveau', ...extra, 'plan', 'ziel', 'zonen', 'push', 'fertig'];
+  };
+  const curStep = () => onb.end ? 'ende' : onb.tour>=0 ? 'tour' : onbSteps()[onb.i];
+
+  function doneLines(){
+    const L = [];
+    if(onb.plan==='coach_plant') L.push(onb.noRuns ? 'Sobald der Coach deine ersten Läufe kennt, plant er deine Woche.' : 'Am Sonntag bekommst du deinen ersten Wochenplan.');
+    else if(onb.plan==='eigenes_geruest') L.push('Leg jetzt dein Gerüst an, ab Sonntag gilt es als Plan.');
+    else L.push('Du bekommst sonntags deinen Rückblick. Einen Plan gibt es erst, wenn du es in den Einstellungen änderst.');
+    if(onb.plan!=='nur_beobachten') L.push('Jeden Morgen prüft der Coach deine Nachtwerte und entschärft den Tag, wenn es nötig ist.');
+    L.push(onb.race ? `Dein ${DIST[onb.race].name} am ${RACE_DATE.replace(' 2027','')} steht im Reiter „Ziel“.` : 'Ein Wettkampf lässt sich jederzeit im Reiter „Ziel“ eintragen. Der Coach fragt auch später danach.');
+    return L;
+  }
+
+  function onbScreen(){
+    const steps = onbSteps(), step = curStep();
+    const btn = (label, act, cls) => `<button type="button" class="o-btn${cls?' '+cls:''}" data-act="${act}">${label}</button>`;
+    const opt = (b, s, act, pressed, pre) => `<button type="button" class="o-opt" data-act="${act}" aria-pressed="${pressed}">${pre?`<span class="o-label">${pre}</span>`:''}<b>${b}</b>${s?`<span>${s}</span>`:''}</button>`;
+    const top = `<div class="o-top"><b>Einrichtung${onb.kurz?' · gekürzt (Vorschlag)':''}</b><span>Schritt ${steps.indexOf(step)+1} von ${steps.length}</span></div>`;
+    const niveauBlock = (compact) => {
+      let h = `<p class="o-muted${compact?' o-small':''}">${onb.noRuns?OT.niveauNoRuns:OT.niveauIntro}</p>`;
+      if(!onb.noRuns) h += `<div class="o-card"><span class="o-label">${OT.niveauCard} · Beispielwerte</span><dl class="o-kv"><dt>pro Woche</dt><dd>3 h 40 min</dd><dt>Läufe pro Woche</dt><dd>4</dd><dt>längster Lauf</dt><dd>1 h 30 min</dd><dt>davon locker</dt><dd>82 %</dd></dl></div>`;
+      return h;
+    };
+    const planBlock = () => `<div class="o-stack">${PLAN_OPTIONS.map(([a,t,s])=>opt(t,s,`plan:${a}`,onb.plan===a,a==='coach_plant'?OT.planPre:'')).join('')}</div><p class="o-muted o-small">${OT.planFooter}</p>`;
+    let h = '';
+    switch(step){
+      case 'start':
+        h = `<h4>${OT.niveauTitle}</h4>${niveauBlock(true)}<h4 class="o-h5">${OT.planTitle}</h4>${planBlock()}${btn(onb.plan==='eigenes_geruest'?'Weiter, Gerüst danach anlegen':'Weiter','plan-next')}`; break;
+      case 'niveau':
+        h = `<h4>${OT.niveauTitle}</h4>${niveauBlock(false)}${onb.noRuns?'':`<p class="o-muted o-small">${OT.niveauFooter}</p>`}<div class="o-gap"></div>${btn('Weiter','next')}`; break;
+      case 'plan':
+        h = `<h4>${OT.planTitle}</h4>${planBlock()}<div class="o-gap"></div>${btn(onb.plan==='eigenes_geruest'?'Weiter, Gerüst danach anlegen':'Weiter','plan-next')}`; break;
+      case 'laeufe':
+        h = `<span class="o-tag">Vorgemerkt, nicht gebaut</span><h4>Wie läufst du gerade?</h4><p class="o-muted">Damit schon der erste Plan zu dir passt. Grob reicht.</p>
+          <span class="o-label">Läufe pro Woche</span><div class="o-pills">${['keine','1 bis 2','3 bis 4','5 oder mehr'].map(v=>opt(v,'',`laeufe:${v}`,onb.laeufe===v)).join('')}</div>
+          <span class="o-label">Ein typischer Lauf</span><div class="o-pills">${['unter 20 min','20 bis 40 min','40 bis 60 min','über 60 min'].map(v=>opt(v,'',`laenge:${v}`,onb.laenge===v)).join('')}</div>
+          <div class="o-gap"></div>${btn('Weiter','next')}`; break;
+      case 'einschraenkung':
+        h = `<span class="o-tag">Vorgemerkt, nicht gebaut</span><h4>Gibt es etwas, worauf du achten musst?</h4><p class="o-muted">Zum Beispiel eine Erkrankung, eine Schwangerschaft oder eine frische Verletzung.</p>
+          <div class="o-stack">${opt('Nein','','einschr:nein',onb.einschr==='nein')}${opt('Ja','','einschr:ja',onb.einschr==='ja')}</div>
+          ${onb.einschr==='ja'?'<div class="o-card"><p>Bitte klär vor dem Start ärztlich ab, ob und wie viel du laufen darfst. Die App rechnet Einschränkungen nicht selbst ein.</p></div>':''}
+          <div class="o-gap"></div>${btn('Weiter','next')}`; break;
+      case 'ziel':
+        h = `<h4>${OT.zielTitle}</h4>`;
+        if(onb.raceForm){
+          const d = DIST[onb.dist];
+          h += `<span class="o-label">${OT.fDistanz}</span><div class="o-pills">${Object.keys(DIST).map(k=>opt(k,'',`dist:${k}`,onb.dist===k)).join('')}</div>
+            <div class="o-field"><span class="o-label">${OT.fDatum}</span><span class="o-input">${RACE_DATE}</span></div>
+            ${onb.noRuns ? `<p class="o-muted o-small">${OT.fKeinVorschlag}</p>
+              <div class="o-field"><span class="o-label">${OT.fWunsch}</span><span class="o-input o-empty">_:__:__</span></div>
+              <div class="o-field"><span class="o-label">${OT.fZufrieden}</span><span class="o-input o-empty">_:__:__</span></div>`
+            : `<p class="o-muted o-small">${OT.fIntro}</p>
+              <div class="o-pills">${opt('Als Zeit','','noop',true)}${opt('Als Pace','','noop',false)}</div>
+              <div class="o-field"><span class="o-label">${OT.fWunsch} ${onb.wunschDelta?'':`<i>${OT.fVorschlag}</i>`}</span><span class="o-row"><span class="o-input">${shiftTime(d.w, -onb.wunschDelta)}</span><button type="button" class="o-opt o-mini" data-act="wunsch-minus" aria-label="Wunschzeit eine Minute schneller">− 1 min</button></span></div>
+              <div class="o-field"><span class="o-label">${OT.fZufrieden} ${onb.wunschDelta?'':`<i>${OT.fVorschlag}</i>`}</span><span class="o-input">${d.z}</span></div>`}
+            <p class="o-muted o-small">${OT.fFenster}</p>
+            ${onb.noRuns || !onb.wunschDelta ? '' : `<div class="o-card o-coach"><span class="o-label"><span class="o-dot"></span>Dein Coach · ${OT.fStufe} · Beispiel</span><p>${OT.fStufeSatz}</p></div>`}
+            <div class="o-field"><span class="o-label">Name (freiwillig)</span><span class="o-input o-empty">&nbsp;</span></div>
+            ${btn(OT.zielSave,'race-save')}<button type="button" class="o-link" data-act="race-cancel">${OT.zielNever}</button>`;
+        } else h += `<p class="o-muted">${OT.zielText}</p><div class="o-gap"></div><div class="o-stack">${btn(OT.zielYes,'race-form')}${btn(OT.zielNo,'race-no','sec')}<button type="button" class="o-link" data-act="race-later">${OT.zielLater}</button></div>`;
+        break;
+      case 'zonen':
+        h = `<h4>${OT.zonenTitle}</h4><p class="o-muted">${OT.zonenText}</p><div class="o-card"><ol>${OT.zonenList.map(t=>`<li>${t}</li>`).join('')}</ol></div><p class="o-muted o-small">${OT.zonenFooter}</p><div class="o-gap"></div>${btn(OT.zonenButton,'zonen')}`; break;
+      case 'push':
+        h = `<h4>${OT.pushTitle}</h4><p class="o-muted">${OT.pushText}</p><p class="o-muted o-small">${OT.pushDemo}</p><div class="o-gap"></div>${btn('Weiter','push')}`; break;
+      case 'fertig':
+        h = `<h4>${OT.doneTitle}</h4><div class="o-card">${doneLines().map(l=>`<p>${l}</p>`).join('')}</div><p class="o-muted o-small">${OT.demoNothingSaved}</p><div class="o-gap"></div>${btn(onb.plan==='eigenes_geruest'?'Gerüst anlegen':'Zum Coach','tour-start')}`; break;
+      case 'bereit':
+        h = `<h4>${OT.doneTitle}</h4><div class="o-card">${doneLines().map(l=>`<p>${l}</p>`).join('')}</div>
+          <div class="o-card"><span class="o-label">${OT.pushTitle}</span><p class="o-small o-muted">${OT.pushText}</p>${opt(onb.push?'Benachrichtigungen an':OT.pushAllow,'',`push-toggle`,!!onb.push)}</div>
+          <p class="o-muted o-small">${OT.demoNothingSaved}</p><div class="o-gap"></div>${btn(onb.plan==='eigenes_geruest'?'Gerüst anlegen':'Zum Coach','tour-start')}`; break;
+    }
+    return top + h;
+  }
+
+  $('onb').addEventListener('click', ev=>{
+    const b = ev.target.closest('[data-act]'); if(!b) return;
+    const i = b.dataset.act.indexOf(':'), act = i<0?b.dataset.act:b.dataset.act.slice(0,i), val = i<0?'':b.dataset.act.slice(i+1);
+    const next = () => { onb.i = Math.min(onb.i+1, onbSteps().length-1); };
+    switch(act){
+      case 'next': next(); break;
+      case 'plan-next': onb.planChosen = true; next(); break;
+      case 'laeufe': onb.laeufe = val; break;
+      case 'laenge': onb.laenge = val; break;
+      case 'einschr': onb.einschr = val; break;
+      case 'plan': onb.plan = val; break;
+      case 'dist': onb.dist = val; onb.wunschDelta = 0; break;
+      case 'wunsch-minus': onb.wunschDelta++; break;
+      case 'noop': return;
+      case 'race-form': onb.raceForm = true; break;
+      case 'race-cancel': onb.raceForm = false; break;
+      case 'race-save': onb.race = onb.dist; onb.zielAnswer = 'ja'; onb.raceForm = false; next(); break;
+      case 'race-no': onb.race = null; onb.zielAnswer = 'nein'; next(); break;
+      case 'race-later': onb.race = null; onb.zielAnswer = 'später'; next(); break;
+      case 'zonen': onb.zonen = true; next(); break;
+      case 'push': onb.push = true; next(); break;
+      case 'push-toggle': onb.push = !onb.push; break;
+      case 'tour-start': startTour(); return;
+      case 'restart': onbReset(); break;
+    }
+    renderOnb();
+    $('onb').scrollTop = 0;
+  });
+
+  /* Tour auf der echten App */
+  let tourToken = 0;
+  function hideTour(){ tourToken++; const t = $('tour'); if(t) t.hidden = true; }
+  async function startTour(){
+    onb.tour = 0; onb.end = false;
+    $('onb').hidden = true; $('frame').style.visibility = 'visible';
+    // die App zeigt die Hobbyläuferin am ersten Tag (dort gibt es Tages-Check, Melden, Rückfrage und Wochenplan)
+    const w = $('frame').contentWindow;
+    if(w) w.postMessage({kind:'pl-demo-auswahl', person:'demo_film', lage:'plan', node:'k0'}, ORIGIN);
+    renderOnb();
+    await showStop();
+  }
+  const frameDoc = () => { try { return $('frame').contentDocument; } catch { return null; } };
+  const wait = ms => new Promise(r=>setTimeout(r,ms));
+  async function findIn(stop){
+    for(let k=0;k<30;k++){
+      const d = frameDoc();
+      if(d){
+        if(stop.tab){ const a = [...d.querySelectorAll('a')].find(x=>x.textContent.trim()===stop.tab); if(a) return a; }
+        else if(stop.sel){ const el = d.querySelector(stop.sel); if(el) return el; }
+        else return null;
+      }
+      await wait(100);
+    }
+    return null;
+  }
+  async function showStop(){
+    const my = ++tourToken, stops = tourStops(), stop = stops[onb.tour];
+    const tour = $('tour'), spot = $('tour-spot'), card = $('tour-card');
+    tour.hidden = false;
+    const d = frameDoc();
+    // zurück auf den Reiter „Coach“, falls die Person in der App weitergetippt hat
+    if(d && !stop.tab){ const coach = [...d.querySelectorAll('a')].find(x=>x.textContent.trim()==='Coach'); if(coach && !coach.classList.contains('active')) { coach.click(); await wait(300); } }
+    const el = (stop.sel || stop.tab) ? await findIn(stop) : null;
+    if(my!==tourToken) return;
+    let r = null;
+    if(el){
+      // nur in der App scrollen, nicht die Seite drumherum (scrollIntoView würde beide bewegen)
+      const se = el.ownerDocument.scrollingElement, bb = el.getBoundingClientRect();
+      if(se && !stop.tab) se.scrollTo({top: Math.max(0, se.scrollTop + bb.top - 110)});
+      if(se && stop.tab) se.scrollTo({top:0});
+      await wait(250);
+      if(my!==tourToken) return;
+      const b = el.getBoundingClientRect(), pad = 6;
+      r = {x:Math.max(0,b.x-pad), y:Math.max(0,b.y-pad), w:Math.min(390,b.width+2*pad), h:Math.min(760,b.height+2*pad)};
+    }
+    spot.hidden = !r;
+    tour.classList.toggle('dim', !r);
+    const last = onb.tour === stops.length-1;
+    card.innerHTML = `<span class="o-tag">${stop.tag || 'Vorschlag, gibt es in der App noch nicht'}</span><b>${stop.t}</b><p>${stop.x}</p>${stop.list?`<ol>${stop.list.map(t=>`<li>${t}</li>`).join('')}</ol>`:''}${stop.foot?`<p class="o-small o-muted">${stop.foot}</p>`:''}
+      <div class="tour-foot"><span class="o-dots">${stops.map((_,k)=>`<i class="${k===onb.tour?'on':''}"></i>`).join('')}</span><button type="button" class="o-link" data-tour="skip">Überspringen</button><button type="button" class="o-btn" data-tour="next">${last?'Los geht’s':'Weiter'}</button></div>`;
+    // Karte unter das Ziel, wenn dort Platz ist, sonst darüber. Passt beides nicht (hohes Element oben), steht die Karte unten
+    // und die Hervorhebung endet über ihr, damit die Karte nichts Hervorgehobenes verdeckt.
+    card.style.top = card.style.bottom = '';
+    const ch = card.offsetHeight, gap = 12, edge = 16;
+    if(!r) card.style.top = '200px';
+    else if(800 - (r.y + r.h) >= ch + gap + edge) card.style.top = (r.y + r.h + gap) + 'px';
+    else if(r.y >= ch + gap + edge) card.style.bottom = (800 - r.y + gap) + 'px';
+    else { card.style.bottom = edge + 'px'; r.h = Math.max(40, Math.min(r.h, 800 - edge - ch - gap - r.y)); }
+    if(r) Object.assign(spot.style, {left:r.x+'px', top:r.y+'px', width:r.w+'px', height:r.h+'px'});
+    renderOnb();
+  }
+  $('tour').addEventListener('click', ev=>{
+    const b = ev.target.closest('[data-tour]'); if(!b) return;
+    if(b.dataset.tour==='skip' || onb.tour >= tourStops().length-1) endTour();
+    else { onb.tour++; showStop(); }
+  });
+  // Nach der Tour geht es im Szenario „Alltag“ weiter, mit derselben Person am selben Tag, frei bedienbar
+  function endTour(){
+    hideTour(); onb.tour = -1;
+    const d = frameDoc(); const coach = d && [...d.querySelectorAll('a')].find(x=>x.textContent.trim()==='Coach'); if(coach) coach.click();
+    if(d && d.scrollingElement) d.scrollingElement.scrollTop = 0;
+    sel = {person:'demo_film', lage:'plan', node:'k0'}; via = null;
+    setMode('alltag');
+  }
+
+  function renderOnb(){
+    const steps = onbSteps(), step = curStep();
+    const inApp = step==='tour' || step==='ende';
+    $('onb').hidden = inApp;
+    $('frame').style.visibility = inApp ? 'visible' : 'hidden';
+    if(!inApp) $('onb').innerHTML = onbScreen();
+
+    // unter dem Handy
+    const box = $('steps'); box.innerHTML = '';
+    const mk = (label, fn, cls, pressed) => { const b=document.createElement('button'); b.type='button'; b.className=cls||'step'; b.textContent=label; if(pressed!==undefined) b.setAttribute('aria-pressed', String(pressed)); b.addEventListener('click',fn); box.appendChild(b); };
+    if(step==='ende'){
+      mk('Noch einmal von vorn', ()=>{ onbReset(); renderOnb(); });
+    } else {
+      mk('Zurück', ()=>{
+        if(step==='tour'){ if(onb.tour>0){ onb.tour--; showStop(); return; } hideTour(); onb.tour=-1; }
+        else if(onb.raceForm) onb.raceForm=false; else onb.i=Math.max(0,onb.i-1);
+        renderOnb();
+      }, 'step alt');
+      mk('Von vorn', ()=>{ onbReset(); renderOnb(); }, 'step alt');
+    }
+    const restartKeep = fn => () => { fn(); onbReset(); renderOnb(); };
+    mk(onb.kurz ? 'Fassung: gekürzt' : 'Fassung: wie in der App', restartKeep(()=>{ onb.kurz=!onb.kurz; }), 'tog', onb.kurz);
+    mk(onb.noRuns ? 'Person ohne Läufe' : 'Person mit Läufen', ()=>{ onb.noRuns=!onb.noRuns; renderOnb(); }, 'tog', onb.noRuns);
+    mk('Vorgemerkte Fragen', ()=>{ const cur = steps[onb.i]; onb.extra=!onb.extra; const ns = onbSteps(); onb.i = Math.max(0, ns.indexOf(cur)); renderOnb(); }, 'tog', onb.extra);
+    $('happened').textContent = step==='tour' ? 'Die Tour läuft auf der echten App. Die Hervorhebung liegt über dem Element, das sie erklärt.'
+      : step==='ende' ? 'Fertig. Ab hier ist die App frei bedienbar, so wie im Szenario „Alltag“.'
+      : onb.noRuns ? 'Erster Start ohne Läufe in der Uhr. So zeigt es heute auch der Probelauf „ersten Start ausprobieren“ in der App.'
+      : 'Erster Start mit Läufen aus der Uhr. Die Werte im Handy sind Beispielwerte.';
+
+    // Kennzahlen
+    $('st-n').textContent = inApp ? (step==='tour' ? `Tour ${onb.tour+1} von ${tourStops().length}` : 'fertig') : `${steps.indexOf(step)+1} von ${steps.length}`;
+    $('sl-n').textContent = onb.kurz ? 'Schritt der Einrichtung (gekürzt, die App hat 6)' : 'Schritt der Einrichtung';
+    const answered = [onb.laeufe&&onb.laenge, onb.einschr, onb.planChosen, onb.zielAnswer, onb.zonen, onb.push].filter(Boolean).length;
+    $('st-d').textContent = String(answered); $('sl-d').textContent = 'Antworten bisher';
+    $('st-w').textContent = 'nichts'; $('sl-w').textContent = 'gespeichert (Demo)';
+
+    // Was der Coach jetzt weiß
+    $('h-facts').textContent = 'Was der Coach jetzt weiß'; $('day-date').textContent = 'Erster Start';
+    const rows = [];
+    const fact = (k, v, src, cls) => rows.push(`<div class="fact"><span class="k">${k}</span><span class="val">${v}<span class="src ${cls||''}">${src}</span></span></div>`);
+    fact('Läufe', onb.noRuns ? 'noch keine' : '3 h 40 min pro Woche, 4 Läufe (Beispiel)', 'Uhr', 'uhr');
+    if(onb.extra) fact('Selbstauskunft', onb.laeufe&&onb.laenge ? `${onb.laeufe} Läufe, je ${onb.laenge}` : 'offen', 'vorgemerkt', 'meldung');
+    if(onb.extra) fact('Einschränkung', onb.einschr ? (onb.einschr==='ja'?'ja, Hinweis auf ärztliche Abklärung':'keine') : 'offen', 'vorgemerkt', 'meldung');
+    fact('Plan-Art', onb.planChosen ? planTitle(onb.plan) : `offen, vorausgewählt: ${planTitle('coach_plant')}`, 'Antwort');
+    fact('Wettkampf', onb.zielAnswer==='ja' ? `${DIST[onb.race].name}, ${RACE_DATE}` : onb.zielAnswer==='nein' ? 'keiner' : onb.zielAnswer==='später' ? 'später' : 'offen', 'Antwort');
+    if(onb.zielAnswer==='ja') fact('Zielfenster', onb.noRuns ? 'trägt die Person selbst ein' : `${DIST[onb.race].w} bis ${DIST[onb.race].z} (Beispiel)`, 'Antwort');
+    fact('Tipp zur Uhr', onb.zonen || (onb.kurz && (step==='ende' || (step==='tour' && onb.tour===tourStops().length-1))) ? 'gelesen' : onb.kurz ? 'kommt in der Tour' : 'offen', 'Antwort');
+    fact('Erinnerungen', onb.push ? 'ja, in der Demo ohne Abfrage' : 'offen', 'Antwort');
+    $('facts').innerHTML = rows.join('');
+
+    // Regeln zu diesem Schritt
+    $('p-rules').textContent = 'Was mit den Antworten passiert';
+    const tourStop = step==='tour' ? tourStops()[onb.tour] : null;
+    const at = (...s) => s.includes(step);
+    const R = [
+      ['Geplant wird vom aktuellen Niveau aus', 'Mehr Umfang gibt es nur, wenn die Person einem Vorschlag zustimmt.', at('niveau','plan','start') || (tourStop && tourStop.t==='Rückfrage') ? 'hit' : 'idle'],
+      ['Ohne Läufe noch kein Wochenplan', 'Plant der Coach, beginnt er mit den ersten Läufen, die er kennt. Ein eigenes Gerüst gilt sofort.', onb.noRuns && (at('niveau','start') || (at('fertig','bereit') && onb.plan==='coach_plant')) ? 'hit' : 'idle'],
+      ['Plan-Art wechseln', 'Gilt ab der nächsten Woche, die noch keinen Plan hat. Geplante Wochen ändern sich nie.', at('plan','start') ? 'hit' : 'idle'],
+      ['Wettkampf mit Datum und Zielfenster', 'Wunschzeit für einen guten Tag, „zufrieden mit“ als Polster. Dazu Prognose und vor dem Rennen ein Vorschlag zum Tapering.', at('ziel') || (at('fertig','bereit') && onb.race) || (tourStop && tourStop.tab==='Ziel') ? 'hit' : 'idle'],
+      ['Härte eines Laufs', 'Kommt aus den Pulszonen der Uhr. Die App speichert dazu nichts.', at('zonen') || (tourStop && tourStop.list) ? 'hit' : 'idle'],
+      ['Benachrichtigungen', 'Sonntags Rückblick und Plan, morgens nur bei einer Änderung. In der Nachricht stehen nie Werte.', at('push','bereit') ? 'hit' : 'idle'],
+      ['Morgens prüft der Coach die Nachtwerte', 'Er entschärft den Tag, wenn es nötig ist, nie härter als geplant.', (at('fertig','bereit') && onb.plan!=='nur_beobachten') || (tourStop && ['Tages-Check','Melden'].includes(tourStop.t)) ? 'hit' : 'idle']
+    ];
+    if(onb.extra){
+      R.push(['Selbstauskunft als Startumfang', 'Würde den ersten Plan füllen, wenn die Uhr noch keine Läufe kennt. Ohne Lauf in 30 Tagen höchstens 30 Minuten je Lauf.', at('laeufe')?'plan':'idle']);
+      R.push(['Einschränkungen', 'Die App rechnet sie nicht selbst ein, sie verweist auf eine ärztliche Abklärung.', at('einschraenkung')?'plan':'idle']);
+    }
+    const LAB = {hit:'greift', idle:'später', plan:'vorgemerkt'};
+    $('rules').innerHTML = R.map(([c,t,s])=>`<div class="rule ${s}"><span>${c}</span><span class="st">${LAB[s]}</span><span class="then">${t}</span></div>`).join('');
+
+    // Spur
+    $('h-trace').textContent = step==='tour' ? 'Spur dieses Tour-Schritts' : 'Spur dieses Schritts'; $('p-trace').textContent = 'Woher Text und Verhalten kommen';
+    const T = [];
+    const tr = (call, res, why) => T.push(`<div class="tr"><span class="call">${call}</span><span>${res}</span>${why?`<span class="why"><b>Warum:</b> ${why}</span>`:''}</div>`);
+    const freigabe = 'Wortlaut wie in der App.';
+    const kurzNote = () => { if(onb.kurz) tr('Gekürzt', `Die App hat heute 6 Schritte. Hier sind es 3${onb.extra?' (mit den vorgemerkten Fragen 5)':''}: Niveau und Plan-Art auf einer Seite, Erinnerungen auf „Alles bereit“, der Tipp zur Uhr am Ende der Tour.`, 'Vorschlag dieser Seite, die Texte bleiben dieselben.'); };
+    switch(step){
+      case 'start': case 'niveau': case 'plan':
+        tr('Text', freigabe, 'Das Niveau ist nur zur Info. Ändern lässt es sich bewusst nicht, weil der Coach damit rechnet.');
+        tr('Daten', onb.noRuns?'Ohne Läufe zeigt die App keine Zahlen.':'Die App zeigt die Werte so, wie der Coach sie aus den Läufen berechnet hat. Hier sind es Beispielwerte.', 'Die App rechnet nichts selbst nach.');
+        if(step!=='niveau') tr('Gespeichert', 'In der echten App die Plan-Art, in der Demo nichts.', 'Die Plan-Art entscheidet, ob der Coach plant, ob die Person ihre Woche selbst festlegt oder ob es nur einen Rückblick gibt.');
+        if(step==='start') kurzNote();
+        break;
+      case 'laeufe': tr('Idee', 'Frage nach den gewohnten Läufen für Menschen ohne Läufe in der Uhr.', 'Ohne Historie hätte ein neuer Nutzer sonst einen leeren ersten Plan. Vorgemerkt für die Stufe mit Testnutzern, nicht gebaut.'); tr('Text', 'Wortlaut ist ein Vorschlag dieser Seite, nicht freigegeben.', ''); break;
+      case 'einschraenkung': tr('Idee', 'Gesundheitliche Einschränkungen abfragen und nur auf eine ärztliche Abklärung verweisen.', 'Gesundheitsdaten sind besonders geschützt. Vorgemerkt für die Stufe mit Testnutzern und deren Einwilligung, nicht gebaut.'); tr('Text', 'Wortlaut ist ein Vorschlag dieser Seite, nicht freigegeben.', ''); break;
+      case 'ziel':
+        tr('Text', freigabe + ' Felder und Hinweise wie im Blatt „Wettkampf anlegen“.', '');
+        if(onb.raceForm) tr('Zielfenster', onb.noRuns ? 'Ohne längeren Lauf schlägt die App keine Zeiten vor, die Person trägt beide selbst ein.' : 'Die App schlägt Wunschzeit und „zufrieden mit“ aus den letzten Läufen vor. Die Einschätzung des Coaches erscheint, sobald man die Wunschzeit ändert.', 'Die Sätze zum Vorschlag sind noch vorläufig. In der Demo gibt es keinen Vorschlag, die Zeiten und die Einschätzung hier sind Beispiele. Mit „− 1 min“ sehen Sie, wann die Einschätzung erscheint.');
+        tr('Gespeichert', 'In der echten App der Wettkampf oder die Antwort „ohne Wettkampf“, in der Demo nichts.', '„Später entscheiden“ speichert nichts, der Coach fragt später noch einmal.');
+        break;
+      case 'zonen': tr('Text', freigabe, ''); tr('Gespeichert', 'Nichts. Die Einstellung passiert in der App der Uhr.', 'Der Coach liest die Härte eines Laufs aus den Pulszonen. Stellt die Uhr die Zonen selbst um, verschiebt sich das unbemerkt.'); break;
+      case 'push': tr('Text', freigabe, ''); tr('Gespeichert', 'In der Android-App fragt das System nach der Erlaubnis. Ablehnen ist erlaubt, die App bleibt nutzbar.', 'Die Nachricht enthält nie Gesundheitswerte, weil sie über fremde Server läuft.'); break;
+      case 'fertig': case 'bereit':
+        tr('Text', freigabe, 'Die Sätze hängen von den Antworten ab: Plan-Art, ob es schon Läufe gibt und ob ein Wettkampf angelegt wurde.');
+        if(step==='bereit'){ tr('Erinnerungen', 'In der Android-App fragt das System beim Antippen nach der Erlaubnis. Ablehnen ist erlaubt.', 'In der Nachricht stehen nie Gesundheitswerte, weil sie über fremde Server läuft.'); kurzNote(); }
+        break;
+      case 'tour':
+        tr('Vorschlag', `Tour auf der echten App, Schritt „${tourStop.t}“.`, 'Gibt es in der App noch nicht. Die Texte sind Vorschläge dieser Seite, die Oberfläche darunter ist die echte Demo-App.');
+        if(tourStop.list) tr('Text', freigabe, 'Der Tipp zur Uhr ist in der gekürzten Fassung von der Einrichtung hierher gewandert.');
+        break;
+      case 'ende': tr('Ergebnis', 'Die App ist frei bedienbar. Antworten, Melden und „Eine Woche weiter“ gibt es im Szenario „Alltag“.', ''); break;
+    }
+    $('trace').innerHTML = T.join('');
+  }
+
+  function setMode(m){
+    mode = m;
+    document.querySelectorAll('#modes .chip').forEach(b=>b.setAttribute('aria-pressed', b.dataset.m===m?'true':'false'));
+    $('people').hidden = $('lagen').hidden = m!=='alltag';
+    $('onb').hidden = m!=='onb';
+    $('frame').style.visibility = m==='onb' ? 'hidden' : 'visible';
+    $('howto').textContent = m==='onb'
+      ? 'So sieht die Einrichtung beim ersten Öffnen aus, nachgebaut mit dem Wortlaut der App. Rechts steht, was der Coach mit jeder Antwort macht. Mit einem Schalter unter dem Handy kommen vorgemerkte Fragen dazu, die es noch nicht gibt.'
+      : 'Im Handy läuft die echte App. Rückfragen beantworten Sie dort, mit „Eine Woche weiter“ geht die Zeit voran. Rechts steht für jeden Tag, welche Werte der Coach gelesen hat, welche Regel greift und woher der Text kommt.';
+    if(m==='onb'){ onbReset(); renderOnb(); }
+    else {
+      $('h-facts').textContent = 'Was der Coach heute weiß'; $('p-rules').textContent = 'Fest im Code, gleich für alle Personen';
+      $('h-trace').textContent = 'Spur dieses Tages'; $('p-trace').textContent = 'Woher jede Angabe in der App kommt';
+      $('sl-n').textContent = 'Nachtwerte, die heute zählen'; $('sl-d').textContent = 'Heute: geplant und jetzt'; $('sl-w').textContent = 'Laufzeit diese Woche';
+      hideTour(); markChips(); loadChain();
+    }
+  }
+  document.querySelectorAll('#modes .chip').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.m)));
+
+  loadChain();
+})();
+</script>
+</body>
+</html>
