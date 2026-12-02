@@ -218,7 +218,7 @@ footer{font-size:.82rem;color:var(--muted);border-top:1px solid var(--line);padd
 
     <div class="inside" aria-label="Blick in den Coach">
       <div class="stats">
-        <div class="stat"><span class="v" id="st-n">–</span><span class="l" id="sl-n">Nachtwerte, die heute zählen</span></div>
+        <div class="stat"><span class="v" id="st-n">–</span><span class="l" id="sl-n">Nachtwerte, die heute zählen (HRV, Schlaf, Ruhepuls)</span></div>
         <div class="stat"><span class="v" id="st-d">–</span><span class="l" id="sl-d">Heute: geplant und jetzt</span></div>
         <div class="stat"><span class="v" id="st-w">–</span><span class="l" id="sl-w">Laufzeit diese Woche</span></div>
       </div>
@@ -864,7 +864,7 @@ footer{font-size:.82rem;color:var(--muted);border-top:1px solid var(--line);padd
     else {
       $('h-facts').textContent = 'Was der Coach heute weiß'; $('p-rules').textContent = 'Fest im Code, gleich für alle Personen';
       $('h-trace').textContent = 'Spur dieses Tages'; $('p-trace').textContent = 'Woher jede Angabe in der App kommt';
-      $('sl-n').textContent = 'Nachtwerte, die heute zählen'; $('sl-d').textContent = 'Heute: geplant und jetzt'; $('sl-w').textContent = 'Laufzeit diese Woche';
+      $('sl-n').textContent = 'Nachtwerte, die heute zählen (HRV, Schlaf, Ruhepuls)'; $('sl-d').textContent = 'Heute: geplant und jetzt'; $('sl-w').textContent = 'Laufzeit diese Woche';
       hideTour(); markChips(); loadChain();
     }
   }
